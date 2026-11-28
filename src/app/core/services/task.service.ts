@@ -1,76 +1,43 @@
-/* src/app/core/services/task.service.ts */
-import { Injectable, signal, computed, effect } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { BehaviorSubject, map, Observable } from 'rxjs';
 import { Task, TaskStatus } from '../models/task.model';
-import { BehaviorSubject, Observable } from 'rxjs';
 
-@Injectable({
-    providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class TaskService {
-    private readonly STORAGE_KEY = 'daily_planner_tasks';
-
-    // Using BehaviorSubject for compatibility with requested structure, 
-    // but also maintaining a signal for modern internal handling if needed
-    private tasksSubject = new BehaviorSubject<Task[]>([]);
-    public tasks$ = this.tasksSubject.asObservable();
+    private readonly storageKey = 'daily_planner_tasks';
+    private readonly tasksSubject = new BehaviorSubject<Task[]>([]);
+    private readonly failedToRead = signal(false);
+    readonly tasks$ = this.tasksSubject.asObservable();
+    readonly readError = this.failedToRead.asReadonly();
 
     constructor() {
-        this.loadTasks();
-    }
-
-    private loadTasks(): void {
-        const stored = localStorage.getItem(this.STORAGE_KEY);
-        if (stored) {
-            try {
-                const tasks = JSON.parse(stored);
-                this.tasksSubject.next(tasks);
-            } catch (e) {
-                console.error('Failed to parse tasks', e);
-                this.tasksSubject.next([]);
-            }
-        }
-    }
-
-    private saveTasks(tasks: Task[]): void {
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(tasks));
-        this.tasksSubject.next(tasks);
+        this.syncTasks();
+        window.addEventListener('storage', this.onStorage);
+        inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', this.onStorage));
     }
 
     getTasks(): Task[] {
         return this.tasksSubject.value;
     }
 
-    getTasksForDate(dateStr: string): Observable<Task[]> {
-        return new Observable(subscriber => {
-            const sub = this.tasks$.subscribe(tasks => {
-                subscriber.next(tasks.filter(t => t.date === dateStr));
-            });
-            return () => sub.unsubscribe();
-        });
+    getTasksForDate(date: string): Observable<Task[]> {
+        return this.tasks$.pipe(map(tasks => tasks.filter(task => task.date === date)));
     }
 
     addTask(task: Omit<Task, 'id'>): void {
-        const newTask: Task = {
-            ...task,
-            id: crypto.randomUUID(),
-        };
-        const currentTasks = this.tasksSubject.value;
-        this.saveTasks([...currentTasks, newTask]);
+        this.saveTasks([...this.readTasks(), { ...task, id: crypto.randomUUID() }]);
     }
 
     updateTask(id: string, updates: Partial<Task>): void {
-        const currentTasks = this.tasksSubject.value;
-        const index = currentTasks.findIndex(t => t.id === id);
-        if (index !== -1) {
-            const updatedTasks = [...currentTasks];
-            updatedTasks[index] = { ...updatedTasks[index], ...updates };
-            this.saveTasks(updatedTasks);
-        }
+        const tasks = this.readTasks();
+        const index = tasks.findIndex(task => task.id === id);
+        if (index < 0) throw new Error('Task no longer exists');
+        tasks[index] = { ...tasks[index], ...updates };
+        this.saveTasks(tasks);
     }
 
     deleteTask(id: string): void {
-        const currentTasks = this.tasksSubject.value;
-        this.saveTasks(currentTasks.filter(t => t.id !== id));
+        this.saveTasks(this.readTasks().filter(task => task.id !== id));
     }
 
     updateTaskStatus(id: string, status: TaskStatus): void {
@@ -78,6 +45,33 @@ export class TaskService {
     }
 
     getTaskById(id: string): Task | undefined {
-        return this.tasksSubject.value.find(t => t.id === id);
+        return this.getTasks().find(task => task.id === id);
+    }
+
+    private readonly onStorage = (event: StorageEvent) => {
+        if (event.key === this.storageKey || event.key === null) this.syncTasks();
+    };
+
+    private readTasks(): Task[] {
+        const stored = localStorage.getItem(this.storageKey);
+        const tasks: unknown = stored === null ? [] : JSON.parse(stored);
+        if (!Array.isArray(tasks)) throw new Error('Invalid task storage');
+        return tasks;
+    }
+
+    private syncTasks() {
+        try {
+            this.tasksSubject.next(this.readTasks());
+            this.failedToRead.set(false);
+        } catch (error) {
+            this.failedToRead.set(true);
+            console.error('No se pudieron leer las tareas guardadas', error);
+        }
+    }
+
+    private saveTasks(tasks: Task[]) {
+        localStorage.setItem(this.storageKey, JSON.stringify(tasks));
+        this.failedToRead.set(false);
+        this.tasksSubject.next(tasks);
     }
 }

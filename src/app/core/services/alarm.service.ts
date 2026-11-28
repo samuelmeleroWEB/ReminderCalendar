@@ -1,109 +1,137 @@
-/* src/app/core/services/alarm.service.ts */
-import { Injectable, inject, OnDestroy } from '@angular/core';
-import { TaskService } from './task.service';
+import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Task, compareTasks } from '../models/task.model';
+import { dateKey } from '../models/local-date';
 import { NotificationService } from './notification.service';
-import { Task } from '../models/task.model';
-import { Subject, Subscription } from 'rxjs';
+import { TaskService } from './task.service';
 
-@Injectable({
-    providedIn: 'root'
-})
-export class AlarmService implements OnDestroy {
-    private taskService = inject(TaskService);
-    private notificationService = inject(NotificationService);
+@Injectable({ providedIn: 'root' })
+export class AlarmService {
+    private readonly tasks = inject(TaskService);
+    private readonly notifications = inject(NotificationService);
+    private readonly zone = inject(NgZone);
+    private readonly destroy = inject(DestroyRef);
+    private readonly monitoredSince = Math.floor(Date.now() / 60000) * 60000;
+    private readonly seen = new Set<string>();
+    private readonly storageKey = 'daily_planner_alarm_delivery';
 
-    private alarmTriggeredSubject = new Subject<Task>();
-    public alarmTriggered$ = this.alarmTriggeredSubject.asObservable();
+    private readonly active = signal<Task | null>(null);
+    private queue: Task[] = [];
+    private vibration?: number;
 
-    private checkInterval: any;
-    private vibrationInterval: any;
-    private activeTask: Task | null = null;
-    private tasksSub: Subscription;
-    private currentTasks: Task[] = [];
+    readonly activeAlarm = this.active.asReadonly();
+    readonly waiting = signal(0);
 
     constructor() {
-        // Keep local copy of tasks updated
-        this.tasksSub = this.taskService.tasks$.subscribe(tasks => {
-            this.currentTasks = tasks;
+        this.zone.runOutsideAngular(() => {
+            const interval = window.setInterval(this.checkAlarms, 15000);
+            window.addEventListener('focus', this.checkAlarms);
+            document.addEventListener('visibilitychange', this.checkAlarms);
+            this.destroy.onDestroy(() => {
+                window.clearInterval(interval);
+                window.removeEventListener('focus', this.checkAlarms);
+                document.removeEventListener('visibilitychange', this.checkAlarms);
+                this.stopVibration();
+            });
         });
-
-        this.startMonitoring();
-    }
-
-    private startMonitoring() {
-        // Check every 30 seconds
-        this.checkInterval = setInterval(() => {
-            this.checkAlarms();
-        }, 30000);
-    }
-
-    private checkAlarms() {
-        if (this.activeTask) return; // Already ringing
-
-        const now = new Date();
-        const currentHour = now.getHours().toString().padStart(2, '0');
-        const currentMinute = now.getMinutes().toString().padStart(2, '0');
-        const currentTime = `${currentHour}:${currentMinute}`;
-        const currentDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-        const matchingTask = this.currentTasks.find(t =>
-            t.date === currentDate &&
-            t.startTime === currentTime &&
-            t.status === 'pending'
-        );
-
-        if (matchingTask) {
-            this.triggerAlarm(matchingTask);
-        }
-    }
-
-    private triggerAlarm(task: Task) {
-        this.activeTask = task;
-        this.alarmTriggeredSubject.next(task);
-
-        // Native Notification
-        this.notificationService.showNotification(task.title, {
-            body: task.description || '¡Es hora de tu tarea!',
-            requireInteraction: true,
-            icon: 'assets/icons/icon-192x192.png'
-        });
-
-        // Vibrate immediately
-        this.vibratePattern();
-
-        // Repeat vibration every 2 seconds (pattern is approx 1.3s)
-        this.vibrationInterval = setInterval(() => {
-            this.vibratePattern();
-        }, 2000);
-    }
-
-    private vibratePattern() {
-        if (typeof navigator !== 'undefined' && navigator.vibrate) {
-            navigator.vibrate([500, 300, 500]);
-        }
+        this.tasks.tasks$.pipe(takeUntilDestroyed(this.destroy)).subscribe(this.checkAlarms);
     }
 
     dismissAlarm() {
-        if (this.activeTask) {
-            // Stop vibration
-            if (this.vibrationInterval) {
-                clearInterval(this.vibrationInterval);
-                this.vibrationInterval = null;
-            }
-            if (typeof navigator !== 'undefined' && navigator.vibrate) {
-                navigator.vibrate(0);
-            }
+        const task = this.active();
+        if (task) this.tasks.updateTaskStatus(task.id, 'in-progress');
+    }
 
-            // Update task status
-            this.taskService.updateTaskStatus(this.activeTask.id, 'in-progress');
+    private readonly checkAlarms = () => {
+        const now = new Date();
+        const today = dateKey(now);
+        const pending = new Map(this.tasks.getTasks()
+            .filter(task => task.status === 'pending')
+            .map(task => [this.key(task), task]));
+        const due = [...pending.values()].filter(task => {
+            if (task.date !== today || this.seen.has(this.key(task))) return false;
+            const time = new Date(`${task.date}T${task.startTime}:00`).getTime();
+            return time >= this.monitoredSince && time <= now.getTime();
+        }).sort(compareTasks);
+        const current = this.active();
 
-            this.activeTask = null;
+        if (!due.length && !current && !this.queue.length) return;
+        this.zone.run(() => {
+            this.queue = this.queue.flatMap(task => {
+                const updated = pending.get(this.key(task));
+                return updated ? [updated] : [];
+            });
+            for (const task of due) {
+                this.seen.add(this.key(task));
+                this.queue.push(task);
+                if (this.notifications.getPermissionStatus() === 'granted') {
+                    void this.notifyOnce(task);
+                }
+            }
+            if (current && !pending.has(this.key(current))) {
+                this.stopVibration();
+                this.active.set(null);
+            }
+            if (!this.active() && this.queue.length) {
+                this.active.set(this.queue.shift()!);
+                this.startVibration();
+            }
+            this.waiting.set(this.queue.length);
+        });
+    };
+
+    private key(task: Task) {
+        return `${task.date}:${task.startTime}:${task.id}`;
+    }
+
+    private async notifyOnce(task: Task) {
+        const key = this.key(task);
+        const deliver = async () => {
+            let delivered: string[] = [];
+            try {
+                const stored: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? '[]');
+                if (Array.isArray(stored)) {
+                    delivered = stored.filter(value => typeof value === 'string' && value.startsWith(task.date));
+                }
+                if (delivered.includes(key)) return;
+                localStorage.setItem(this.storageKey, JSON.stringify([...delivered, key]));
+            } catch {
+                // The notification tag also deduplicates when storage is unavailable.
+            }
+            await this.notifications.showNotification(task.title, {
+                body: task.description || 'Es hora de comenzar tu tarea.',
+                tag: key,
+                requireInteraction: true
+            });
+        };
+        try {
+            if (navigator.locks) {
+                await navigator.locks.request(this.storageKey, deliver);
+            } else {
+                await deliver();
+            }
+        } catch (error) {
+            console.warn('El navegador no pudo mostrar la notificación', error);
         }
     }
 
-    ngOnDestroy() {
-        if (this.checkInterval) clearInterval(this.checkInterval);
-        if (this.vibrationInterval) clearInterval(this.vibrationInterval);
-        this.tasksSub.unsubscribe();
+    private startVibration() {
+        if (!navigator.vibrate || document.visibilityState !== 'visible' ||
+            navigator.userActivation?.hasBeenActive === false ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.zone.runOutsideAngular(() => {
+            const vibrate = () => {
+                if (document.visibilityState === 'visible') navigator.vibrate([500, 300, 500]);
+            };
+            vibrate();
+            this.vibration = window.setInterval(vibrate, 2000);
+        });
+    }
+
+    private stopVibration() {
+        if (this.vibration === undefined) return;
+        window.clearInterval(this.vibration);
+        this.vibration = undefined;
+        navigator.vibrate(0);
     }
 }

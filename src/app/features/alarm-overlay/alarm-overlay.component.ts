@@ -1,38 +1,41 @@
-import { Component, OnInit, inject, signal, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { LucideAngularModule, BellRing, ArrowRight } from 'lucide-angular';
 import { AlarmService } from '../../core/services/alarm.service';
-import { Task } from '../../core/models/task.model';
-import { Subscription } from 'rxjs';
 
 @Component({
     selector: 'app-alarm-overlay',
     standalone: true,
-    imports: [CommonModule],
+    imports: [LucideAngularModule],
     templateUrl: './alarm-overlay.component.html',
     styleUrl: './alarm-overlay.component.scss'
 })
-export class AlarmOverlayComponent implements OnInit, OnDestroy {
-    private alarmService = inject(AlarmService);
+export class AlarmOverlayComponent {
+    private readonly alarms = inject(AlarmService);
+    private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+    readonly task = this.alarms.activeAlarm;
+    readonly waiting = this.alarms.waiting;
+    readonly error = signal('');
+    readonly icons = { BellRing, ArrowRight };
 
-    task = signal<Task | null>(null);
-    isVisible = signal<boolean>(false);
-
-    private sub: Subscription | null = null;
-
-    ngOnInit() {
-        this.sub = this.alarmService.alarmTriggered$.subscribe(task => {
-            this.task.set(task);
-            this.isVisible.set(true);
+    constructor() {
+        effect(() => {
+            const dialog = this.dialog()?.nativeElement;
+            if (!dialog) return;
+            if (this.task()) {
+                if (!dialog.open) dialog.showModal();
+            } else if (dialog.open) {
+                dialog.close();
+            }
         });
     }
 
-    unlock() {
-        this.alarmService.dismissAlarm();
-        this.isVisible.set(false);
-        this.task.set(null);
-    }
-
-    ngOnDestroy() {
-        this.sub?.unsubscribe();
+    dismiss(event?: Event) {
+        event?.preventDefault();
+        this.error.set('');
+        try {
+            this.alarms.dismissAlarm();
+        } catch {
+            this.error.set('No se pudo iniciar la tarea. Vuelve a intentarlo.');
+        }
     }
 }
