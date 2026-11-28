@@ -1,3 +1,4 @@
+import { offsetMonths } from '../../core/models/local-date';
 import { Component, OnInit, inject, signal, computed, EffectRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -151,7 +152,7 @@ export class CalendarComponent implements OnInit {
     previous() {
         const newDate = new Date(this.currentDate());
         if (this.view() === 'month') {
-            newDate.setMonth(newDate.getMonth() - 1);
+            newDate.setTime(offsetMonths(newDate, -1).getTime());
         } else {
             newDate.setDate(newDate.getDate() - 7);
         }
@@ -161,7 +162,7 @@ export class CalendarComponent implements OnInit {
     next() {
         const newDate = new Date(this.currentDate());
         if (this.view() === 'month') {
-            newDate.setMonth(newDate.getMonth() + 1);
+            newDate.setTime(offsetMonths(newDate, +1).getTime());
         } else {
             newDate.setDate(newDate.getDate() + 7);
         }
