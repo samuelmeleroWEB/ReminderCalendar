@@ -1,0 +1,98 @@
+<div class="page placeholder" [class.focus-page]="path() === 'focus'" [class.settings-page]="path() === 'settings'"
+     [class.form-page]="path() === 'add-task' || path() === 'edit-task/:id'" aria-hidden="true">
+  <div class="page-head">
+    <div class="heading-shapes"><span class="skeleton"></span><span class="skeleton"></span></div>
+    @if (path() !== 'focus' && path() !== 'dashboard') { <span class="skeleton button-shape"></span> }
+  </div>
+
+  @switch (path()) {
+    @case ('calendar') {
+      <div class="calendar-layout">
+        <div class="panel calendar">
+          <div class="toolbar">
+            <span class="skeleton panel-title"></span><span class="skeleton button-shape"></span>
+          </div>
+          <div class="day-grid">
+            @for (day of days; track day) {
+              @if (day < 7) { <span class="weekday"><span class="skeleton weekday-shape"></span></span> }
+              @else { <span class="day"><span class="skeleton day-shape"></span></span> }
+            }
+          </div>
+        </div>
+        <div class="panel day-agenda">
+          <span class="skeleton panel-title"></span><span class="skeleton line-shape"></span>
+          <span class="skeleton button-shape"></span>
+        </div>
+      </div>
+    }
+    @case ('focus') {
+      <div class="focus-layout">
+        <div class="panel timer-panel">
+          <span class="skeleton control-group"></span>
+          <div class="dial dial-shape"><span class="skeleton timer-shape"></span></div>
+          <div class="timer-actions"><span class="skeleton button-shape"></span><span class="skeleton button-shape"></span></div>
+        </div>
+        <div class="panel focus-stats skeleton-panel">
+          <span class="skeleton panel-title"></span>
+          @for (item of [0, 1]; track item) { <span class="skeleton stat-shape"></span> }
+        </div>
+      </div>
+    }
+    @case ('dashboard') {
+      <div class="overview">
+        <div class="panel completion"><div class="ring ring-shape"></div><span class="skeleton panel-title"></span></div>
+        <div class="metrics">
+          @for (item of [0, 1, 2, 3]; track item) {
+            <div class="panel metric"><span class="skeleton number-shape"></span><span class="skeleton line-shape"></span></div>
+          }
+        </div>
+      </div>
+      <div class="highlights">
+        @for (item of [0, 1]; track item) {
+          <div class="panel highlight"><span class="metric-icon skeleton"></span><span class="skeleton panel-title"></span></div>
+        }
+      </div>
+      <div class="charts">
+        @for (item of [0, 1]; track item) {
+          <div class="panel chart"><span class="skeleton panel-title"></span><span class="skeleton line-shape"></span><div class="plot skeleton"></div></div>
+        }
+      </div>
+    }
+    @case ('settings') {
+      <div class="settings-grid">
+        <div class="panel setting">
+          <span class="skeleton panel-title"></span>
+          <div class="profile-fields"><span class="skeleton avatar"></span><span class="skeleton control-shape"></span></div>
+          <span class="skeleton control-shape"></span>
+        </div>
+        <div class="panel setting">
+          <span class="skeleton panel-title"></span><span class="skeleton line-shape"></span><span class="skeleton button-shape"></span>
+        </div>
+        <div class="panel setting themes">
+          <span class="skeleton panel-title"></span>
+          <div class="theme-options">
+            @for (item of [0, 1, 2, 3, 4]; track item) { <span class="theme-option skeleton"></span> }
+          </div>
+        </div>
+      </div>
+    }
+    @default {
+      <div class="panel task-form">
+        <div class="field"><span class="skeleton label-shape"></span><span class="skeleton control-shape"></span></div>
+        <div class="form-grid">
+          @for (item of [0, 1, 2, 3]; track item) {
+            <div class="field">
+              <span class="skeleton label-shape"></span><span class="skeleton control-shape"></span>
+              @if (item === 0) {
+                <div class="quick-dates"><span class="skeleton button-shape"></span><span class="skeleton button-shape"></span></div>
+              }
+            </div>
+          }
+        </div>
+        <div class="field"><span class="skeleton label-shape"></span><span class="skeleton textarea-shape"></span></div>
+        <span class="skeleton button-shape"></span>
+        <div class="form-actions"><span class="skeleton button-shape"></span><span class="skeleton button-shape"></span></div>
+      </div>
+    }
+  }
+</div>

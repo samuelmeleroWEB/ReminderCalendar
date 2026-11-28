@@ -35,12 +35,27 @@
     </div>
   </aside>
 
-  <main id="contenido" tabindex="-1" class="content-area">
-    @if (taskStorageError()) {
+  <main id="contenido" tabindex="-1" class="content-area" [attr.aria-busy]="loadingRoute() ? 'true' : null">
+    @if (loadingRoute(); as path) {
+      <app-route-skeleton [path]="path"></app-route-skeleton>
+    }
+    @if (failedUrl()) {
+      <div class="page">
+        <section class="panel empty" role="alert">
+          <h1>No se pudo abrir la pantalla</h1>
+          <p class="muted">Comprueba la conexión e inténtalo de nuevo.</p>
+          <button class="btn btn-primary" (click)="retryNavigation()">Reintentar</button>
+        </section>
+      </div>
+    }
+    @if (taskStorageError() && !loadingRoute() && !failedUrl()) {
       <p class="page panel storage-error error" role="alert">No se pudieron leer las tareas guardadas. Comprueba el almacenamiento del navegador.</p>
     }
-    <router-outlet></router-outlet>
+    <div [hidden]="loadingRoute() || failedUrl()">
+      <router-outlet></router-outlet>
+    </div>
   </main>
+  <span class="visually-hidden" role="status">{{ loadingRoute() ? 'Cargando pantalla' : '' }}</span>
 
   <nav class="bottom-nav" aria-label="Navegación principal">
     @for (item of navigation; track item.path; let i = $index) {

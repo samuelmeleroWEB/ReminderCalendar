@@ -1,7 +1,8 @@
 import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, RouteConfigLoadStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AlarmOverlayComponent } from './features/alarm-overlay/alarm-overlay.component';
+import { RouteSkeletonComponent } from './shared/components/route-skeleton/route-skeleton.component';
 import { LucideAngularModule, CalendarDays, ListTodo, Timer, BarChart3, X, Settings, Plus } from 'lucide-angular';
 import { ThemeService } from './core/services/theme.service';
 import { TaskService } from './core/services/task.service';
@@ -14,7 +15,7 @@ interface InstallPrompt extends Event {
 @Component({
     selector: 'app-root',
     standalone: true,
-    imports: [RouterOutlet, RouterLink, RouterLinkActive, AlarmOverlayComponent, LucideAngularModule],
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, AlarmOverlayComponent, RouteSkeletonComponent, LucideAngularModule],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss'
 })
@@ -24,6 +25,8 @@ export class AppComponent {
     private lastPath?: string;
 
     readonly showInstallPrompt = signal(false);
+    readonly loadingRoute = signal<string | null>(null);
+    readonly failedUrl = signal<string | null>(null);
     readonly taskStorageError = inject(TaskService).readError;
     readonly icons = { X, Settings, Plus };
     readonly navigation = [
@@ -36,7 +39,16 @@ export class AppComponent {
     constructor() {
         inject(ThemeService);
         this.router.events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(event => {
-            if (event instanceof NavigationEnd) {
+            if (event instanceof NavigationStart) {
+                this.failedUrl.set(null);
+                this.loadingRoute.set(null);
+            } else if (event instanceof RouteConfigLoadStart) {
+                this.loadingRoute.set(event.route.path ?? '');
+            } else if (event instanceof NavigationError) {
+                this.failedUrl.set(event.url);
+                this.loadingRoute.set(null);
+            } else if (event instanceof NavigationEnd) {
+                this.loadingRoute.set(null);
                 const path = event.urlAfterRedirects.split(/[?#]/, 1)[0];
                 if (this.lastPath !== undefined && this.lastPath !== path) {
                     requestAnimationFrame(() => {
@@ -50,8 +62,15 @@ export class AppComponent {
                     });
                 }
                 this.lastPath = path;
+            } else if (event instanceof NavigationCancel) {
+                this.loadingRoute.set(null);
             }
         });
+    }
+
+    retryNavigation() {
+        const url = this.failedUrl();
+        if (url) window.location.assign(this.router.serializeUrl(this.router.parseUrl(url)));
     }
 
     @HostListener('window:beforeinstallprompt', ['$event'])

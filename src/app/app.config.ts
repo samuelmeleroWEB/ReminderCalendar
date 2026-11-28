@@ -1,5 +1,5 @@
 import { ApplicationConfig, isDevMode, LOCALE_ID } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withRouterConfig } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { registerLocaleData } from '@angular/common';
@@ -11,7 +11,7 @@ registerLocaleData(localeEs, 'es-ES');
 
 export const appConfig: ApplicationConfig = {
     providers: [
-        provideRouter(routes),
+        provideRouter(routes, withRouterConfig({ resolveNavigationPromiseOnError: true })),
         provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode(),
             registrationStrategy: 'registerWhenStable:30000'
