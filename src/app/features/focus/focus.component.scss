@@ -1,176 +1,29 @@
-@import '../../../styles/variables';
-
-.focus-container {
-    padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    position: relative;
-    padding-bottom: 6rem;
-
-    @media (min-width: 768px) {
-        padding-bottom: 2rem;
-    }
-}
-
-h1 {
-    position: absolute;
-    top: 2rem;
-    margin: 0;
-    color: #fff;
-    opacity: 0.7;
-    font-size: 1.2rem;
-    font-weight: 500;
-}
-
-.timer-display {
-    text-align: center;
-    margin-bottom: 3rem;
-    width: 100%;
-    max-width: 400px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-
-    .time-text {
-        font-size: 6rem;
-        font-weight: 800;
-        color: white;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-        text-shadow: 0 0 30px rgba($accent-color, 0.3);
-    }
-
-    .mode-text {
-        font-size: 1.1rem;
-        color: $text-secondary;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        margin-bottom: 2rem;
-    }
-
-    .progress-bar-container {
-        width: 100%;
-        height: 6px;
-        background: $surface-elevated;
-        border-radius: 4px;
-        position: relative;
-        overflow: hidden;
-
-        .progress-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, $primary-color, $accent-color);
-            transition: width 1s linear;
-            border-radius: 4px;
-            box-shadow: 0 0 10px rgba($primary-color, 0.5);
-        }
-    }
-}
-
-
-.controls {
-    display: flex;
-    gap: 2rem;
-    margin-bottom: 3rem;
-    align-items: center;
-}
-
-.btn-control {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    border: none;
-    background: $primary-color;
-    color: white;
-    font-size: 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 8px 25px rgba($primary-color, 0.4);
-
-    &:hover {
-        transform: translateY(-2px) scale(1.05);
-        box-shadow: 0 12px 30px rgba($primary-color, 0.5);
-    }
-
-    &:active {
-        transform: scale(0.95);
-    }
-
-    &.secondary {
-        width: 56px;
-        height: 56px;
-        background: $surface-elevated;
-        color: $text-secondary;
-        box-shadow: none;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-
-        &:hover {
-            color: white;
-            border-color: rgba(255, 255, 255, 0.3);
-            background: color-mix(in srgb, var(--surface-elevated), white 5%);
-        }
-    }
-}
-
-.modes {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 2rem;
-
-    button {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: $text-secondary;
-        padding: 0.6rem 1.2rem;
-        border-radius: 24px;
-        font-size: 0.9rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s;
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.05);
-            color: white;
-        }
-
-        &.active {
-            background: rgba($accent-color, 0.15);
-            border-color: $accent-color;
-            color: $accent-color;
-            box-shadow: 0 0 15px rgba($accent-color, 0.2);
-        }
-    }
-}
-
-.stats {
-    position: absolute;
-    bottom: 2rem;
-
-    .stat-item {
-        text-align: center;
-        background: $surface-color;
-        padding: 1rem 2rem;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-
-        .label {
-            display: block;
-            color: $text-secondary;
-            font-size: 0.8rem;
-            margin-bottom: 0.25rem;
-            text-transform: uppercase;
-        }
-
-        .value {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: white;
-        }
-    }
+.focus-page { max-width: 1150px; }
+.focus-layout { display: grid; gap: 16px; align-items: start; }
+.timer-panel { display: grid; justify-items: center; gap: clamp(17px, 3.6vw, 37px); padding: clamp(12px, 3vw, 32px); }
+.timer-panel .segmented { justify-content: center; }
+.dial { width: min(100%, 320px); aspect-ratio: 1; display: grid; place-items: center; position: relative; }
+.dial svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial circle { fill: none; stroke-width: 8; }
+.track { stroke: var(--border-color); }
+.fill { stroke: var(--primary-color); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 220ms linear; }
+.break .fill { stroke: var(--warm); }
+.dial-text { display: grid; justify-items: center; gap: 6px; color: var(--primary-color); }
+.break .dial-text { color: var(--warm); }
+.timer-value { color: var(--text-primary); font-size: clamp(3.15rem, 10vw, 5.9rem); font-weight: 750; line-height: 1; letter-spacing: -.08em; }
+.mode { font-size: .9rem; font-weight: 650; }
+.timer-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.timer-actions .btn-primary { min-width: 106px; }
+.focus-stats { padding: clamp(16px, 3vw, 23px); }
+.focus-stats dl { margin: 12px 0 0; }
+.focus-stats dl div { display: flex; flex-direction: column-reverse; padding-block: 12px; gap: 2px; }
+.focus-stats dl div + div { border-top: 1px solid var(--border-color); }
+.focus-stats dt { color: var(--text-secondary); font-size: .875rem; }
+.focus-stats dd { margin: 0; font-size: 2.25rem; font-weight: 750; line-height: 1.12; letter-spacing: -.05em; }
+.focus-stats dd span { font-size: .5em; color: var(--primary-color); letter-spacing: 0; }
+@media (min-width: 960px) { .focus-layout { grid-template-columns: minmax(0, 1fr) minmax(200px, 30%); } }
+@media (max-width: 479px) {
+  .timer-panel .segmented { width: 100%; }
+  .timer-panel .segmented button { padding-inline: 5px; font-size: .73rem; }
+  .dial { width: min(100%, 260px); }
 }

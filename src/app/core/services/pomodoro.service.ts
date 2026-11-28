@@ -1,4 +1,5 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
+import { dateKey } from '../models/local-date';
 
 export type PomodoroMode = 'focus' | 'short-break' | 'long-break';
 
@@ -18,11 +19,25 @@ export class PomodoroService {
     sessionsCompleted = signal(0);
     totalFocusTime = signal(0); // in minutes, for dashboard
 
-    private interval: any;
+    readonly today = signal(dateKey());
+    private interval: ReturnType<typeof setInterval> | undefined;
     private readonly STORAGE_KEY = 'pomodoro_stats';
 
     constructor() {
         this.loadStats();
+        const zone = inject(NgZone);
+        const refreshDate = () => {
+            const key = dateKey();
+            if (this.today() !== key) zone.run(() => this.refreshStatsDate());
+        };
+        zone.runOutsideAngular(() => {
+            const interval = window.setInterval(refreshDate, 15000);
+            window.addEventListener('focus', refreshDate);
+            inject(DestroyRef).onDestroy(() => {
+                window.clearInterval(interval);
+                window.removeEventListener('focus', refreshDate);
+            });
+        });
         // Initialize timer based on default mode
         this.timer.set(this.MODES['focus'] * 60);
     }
@@ -72,6 +87,7 @@ export class PomodoroService {
         this.vibrate();
 
         if (this.currentMode() === 'focus') {
+            this.refreshStatsDate();
             this.sessionsCompleted.update(c => c + 1);
             this.totalFocusTime.update(t => t + this.MODES['focus']);
             this.saveStats();
@@ -98,32 +114,37 @@ export class PomodoroService {
         }
     }
 
-    private loadStats() {
-        const data = localStorage.getItem(this.STORAGE_KEY);
-        if (data) {
-            const stats = JSON.parse(data);
-            // Reset sessions count if it's a new day?
-            const savedDate = stats.date;
-            const today = new Date().toISOString().split('T')[0];
+    private refreshStatsDate() {
+        const key = dateKey();
+        if (this.today() === key) return;
+        this.today.set(key);
+        this.sessionsCompleted.set(0);
+        this.totalFocusTime.set(0);
+        this.loadStats();
+    }
 
-            if (savedDate === today) {
+    private loadStats() {
+        try {
+            const stats = JSON.parse(localStorage.getItem(this.STORAGE_KEY) ?? 'null');
+            if (stats?.date === this.today()) {
                 this.sessionsCompleted.set(stats.sessions || 0);
                 this.totalFocusTime.set(stats.totalTime || 0);
-            } else {
-                // New day, reset daily counters but maybe keep total history?
-                // Requirement says "contador de sesiones completadas en el día".
-                this.sessionsCompleted.set(0);
-                this.totalFocusTime.set(0); // Reset daily focus time
             }
+        } catch (error) {
+            console.warn('No se pudieron leer las estadísticas de concentración', error);
         }
     }
 
     private saveStats() {
         const stats = {
-            date: new Date().toISOString().split('T')[0],
+            date: this.today(),
             sessions: this.sessionsCompleted(),
             totalTime: this.totalFocusTime()
         };
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(stats));
+        try {
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(stats));
+        } catch (error) {
+            console.warn('No se pudieron guardar las estadísticas de concentración', error);
+        }
     }
 }
