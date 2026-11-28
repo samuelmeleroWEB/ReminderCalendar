@@ -1,48 +1,74 @@
-<div class="today-container">
-  
-  <div class="user-greeting">
-    <a routerLink="/settings" class="avatar-link">
-      @if (avatar()) {
-        <img [src]="avatar()" alt="Avatar" class="avatar-img">
-      } @else {
-        <div class="avatar-placeholder">{{ username().slice(0, 2).toUpperCase() }}</div>
-      }
-    </a>
-    <h2>{{ greeting() }}</h2>
-  </div>
-
-  <header class="header">
-    <div class="date-navigation">
-      <button class="nav-btn" (click)="prevDay()">
-        <lucide-icon [name]="icons.ChevronLeft"></lucide-icon>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="page-label">Agenda diaria</p>
+      <h1>{{ heading() }}</h1>
+      <p class="date-caption muted">{{ formattedDate() }}</p>
+    </div>
+    <div class="day-controls" role="group" aria-label="Cambiar día">
+      <button class="btn icon-btn" (click)="moveDay(-1)" aria-label="Día anterior">
+        <lucide-icon [name]="icons.ChevronLeft" size="19" aria-hidden="true"></lucide-icon>
       </button>
-      <div class="date-display">
-        <h1>{{ formattedDisplayDate() }}</h1>
-        <div class="full-date">{{ selectedDate() | date:'fullDate' }}</div>
-      </div>
-      <button class="nav-btn" (click)="nextDay()">
-        <lucide-icon [name]="icons.ChevronRight"></lucide-icon>
+      <a class="btn" routerLink="/today" [attr.aria-current]="heading() === 'Hoy' ? 'date' : null">Hoy</a>
+      <button class="btn icon-btn" (click)="moveDay(1)" aria-label="Día siguiente">
+        <lucide-icon [name]="icons.ChevronRight" size="19" aria-hidden="true"></lucide-icon>
       </button>
     </div>
   </header>
 
-  <div class="timeline">
-    @if (tasks().length === 0) {
-      <div class="empty-state">
-        <p>No hay tareas para este día.</p>
-        <small>Toca el botón + para añadir una.</small>
-      </div>
-    } @else {
-      @for (task of tasks(); track task.id) {
-        <app-task-card 
-          [task]="task" 
-          (edit)="editTask(task.id)"
-          (delete)="deleteTask(task.id)"
-          (statusChange)="toggleStatus(task)">
-        </app-task-card>
-      }
-    }
-  </div>
+  @if (error()) { <p class="error action-error" role="alert">{{ error() }}</p> }
 
-  <!-- FAB Removed as requested (moved to central App nav) -->
+  <div class="today-layout">
+    <section class="agenda" aria-labelledby="agenda-heading">
+      <header class="section-head">
+        <div><h2 id="agenda-heading">Por hacer</h2><p class="muted">{{ active().length }} {{ active().length === 1 ? 'tarea pendiente' : 'tareas pendientes' }}</p></div>
+        <a class="btn btn-primary" routerLink="/add-task" [queryParams]="{ date: selectedDate() }">
+          <lucide-icon [name]="icons.Plus" size="18" aria-hidden="true"></lucide-icon> Añadir tarea
+        </a>
+      </header>
+      @if (active().length) {
+        <div class="task-list">
+          @for (task of active(); track task.id) {
+            <ng-container *ngTemplateOutlet="taskRow; context: { $implicit: task }"></ng-container>
+          }
+        </div>
+      } @else {
+        <div class="panel empty">
+          <lucide-icon [name]="tasks().length ? icons.CalendarCheck : icons.ListTodo" size="26" aria-hidden="true"></lucide-icon>
+          <h3>{{ tasks().length ? 'Todo listo por hoy' : 'Tu agenda está libre' }}</h3>
+          <p class="muted">{{ tasks().length ? 'Has completado todas las tareas de este día.' : 'Añade una tarea para reservarle un hueco en el día.' }}</p>
+        </div>
+      }
+      @if (completed().length) {
+        <section class="completed-list" aria-labelledby="completed-heading">
+          <h2 id="completed-heading">Completadas <span class="muted numeric">{{ completed().length }}</span></h2>
+          <div class="task-list">
+            @for (task of completed(); track task.id) {
+              <ng-container *ngTemplateOutlet="taskRow; context: { $implicit: task }"></ng-container>
+            }
+          </div>
+        </section>
+      }
+    </section>
+
+    <aside class="panel summary" aria-labelledby="progress-heading">
+      <div class="summary-head">
+        <lucide-icon [name]="icons.CalendarCheck" size="23" aria-hidden="true"></lucide-icon>
+        @if (username || avatar) {
+          <a class="profile" routerLink="/settings" aria-label="Editar perfil">
+            @if (avatar) { <img [src]="avatar" alt="" width="34" height="34"> }
+            @else { <span>{{ username.slice(0, 2).toUpperCase() }}</span> }
+          </a>
+        }
+      </div>
+      <h2 id="progress-heading">Progreso del día</h2>
+      <p class="score numeric">{{ progress() }}<span>%</span></p>
+      <progress [value]="progress()" max="100" aria-labelledby="progress-heading"></progress>
+      <p class="muted">{{ completed().length }} de {{ tasks().length }} tareas completadas</p>
+    </aside>
+  </div>
 </div>
+
+<ng-template #taskRow let-task>
+  <app-task-card [task]="task" (delete)="deleteTask(task)" (statusChange)="toggleStatus(task)" />
+</ng-template>

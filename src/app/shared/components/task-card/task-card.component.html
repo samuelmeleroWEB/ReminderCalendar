@@ -1,24 +1,23 @@
-<div class="task-card" [class.completed]="task().status === 'completed'" [class.active]="task().status === 'in-progress'">
-  <button class="status-btn" (click)="onToggleStatus($event)">
-    @if (task().status === 'completed') {
-      <lucide-icon [name]="icons.Check" size="16"></lucide-icon>
-    }
+<article class="task-card panel" [class.completed]="task().status === 'completed'">
+  <button type="button" class="check" (click)="statusChange.emit()"
+          [attr.aria-pressed]="task().status === 'completed'" [attr.aria-label]="'Completar ' + task().title">
+    <span>@if (task().status === 'completed') { <lucide-icon [name]="icons.Check" size="16" aria-hidden="true"></lucide-icon> }</span>
   </button>
-
   <div class="task-content">
-    <div class="task-time">{{ task().startTime | timeFormat:task().duration }}</div>
+    <p class="task-time numeric">{{ task().startTime | timeFormat:task().duration }}</p>
     <h3>{{ task().title }}</h3>
-    @if (task().description) {
-      <p>{{ task().description }}</p>
-    }
+    @if (task().description) { <p class="description muted">{{ task().description }}</p> }
+    <div class="tags">
+      <span class="priority" [class.high]="priority().id === 'high'">Prioridad {{ priority().label.toLowerCase() }}</span>
+      @if (task().status === 'in-progress') { <span class="in-progress">En curso</span> }
+    </div>
   </div>
-
   <div class="actions">
-    <button class="btn-icon" (click)="onEdit($event)">
-      <lucide-icon [name]="icons.Edit2" size="16"></lucide-icon>
-    </button>
-    <button class="btn-icon delete" (click)="onDelete($event)">
-      <lucide-icon [name]="icons.Trash2" size="16"></lucide-icon>
+    <a class="action" [routerLink]="['/edit-task', task().id]" [attr.aria-label]="'Editar ' + task().title">
+      <lucide-icon [name]="icons.Pencil" size="16" aria-hidden="true"></lucide-icon>
+    </a>
+    <button class="action remove" (click)="delete.emit()" [attr.aria-label]="'Eliminar ' + task().title">
+      <lucide-icon [name]="icons.Trash2" size="16" aria-hidden="true"></lucide-icon>
     </button>
   </div>
-</div>
+</article>

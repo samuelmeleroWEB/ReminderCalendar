@@ -1,37 +1,20 @@
-import { Component, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Task } from '../../../core/models/task.model';
+import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TASK_PRIORITIES, Task } from '../../../core/models/task.model';
 import { TimeFormatPipe } from '../../pipes/time-format.pipe';
-import { LucideAngularModule, Edit2, Trash2, Check } from 'lucide-angular';
+import { LucideAngularModule, Pencil, Trash2, Check } from 'lucide-angular';
 
 @Component({
     selector: 'app-task-card',
     standalone: true,
-    imports: [CommonModule, TimeFormatPipe, LucideAngularModule],
+    imports: [RouterLink, TimeFormatPipe, LucideAngularModule],
     templateUrl: './task-card.component.html',
     styleUrl: './task-card.component.scss'
 })
 export class TaskCardComponent {
-    task = input.required<Task>();
-
-    edit = output<void>();
-    delete = output<void>();
-    statusChange = output<void>();
-
-    readonly icons = { Edit2, Trash2, Check };
-
-    onEdit(e: Event) {
-        e.stopPropagation();
-        this.edit.emit();
-    }
-
-    onDelete(e: Event) {
-        e.stopPropagation();
-        this.delete.emit();
-    }
-
-    onToggleStatus(e: Event) {
-        e.stopPropagation();
-        this.statusChange.emit();
-    }
+    readonly task = input.required<Task>();
+    readonly delete = output<void>();
+    readonly statusChange = output<void>();
+    readonly icons = { Pencil, Trash2, Check };
+    readonly priority = computed(() => TASK_PRIORITIES.find(priority => priority.id === this.task().priority) ?? TASK_PRIORITIES[1]);
 }

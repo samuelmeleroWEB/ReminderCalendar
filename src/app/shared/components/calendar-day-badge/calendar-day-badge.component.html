@@ -1,6 +1,6 @@
-<div class="badge" [class.has-tasks]="taskCount() > 0">
-  <div class="day-number" [class.active]="active()">{{ day() }}</div>
+<span class="badge">
+  <span class="day-number" [class.active]="active()">{{ day() }}</span>
   @if (taskCount() > 0) {
-    <div class="dot"></div>
+    <span class="task-count"><span></span>{{ taskCount() }}</span>
   }
-</div>
+</span>
