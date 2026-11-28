@@ -1,0 +1,1 @@
+var l=[{id:"high",label:"Alta"},{id:"normal",label:"Normal"},{id:"low",label:"Baja"}];function t(r,o){let a={high:0,normal:1,low:2};return r.startTime.localeCompare(o.startTime)||a[r.priority??"normal"]-a[o.priority??"normal"]}export{l as a,t as b};
