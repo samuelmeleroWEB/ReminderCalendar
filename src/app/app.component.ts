@@ -1,59 +1,73 @@
-import { Component, HostListener, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AlarmOverlayComponent } from './features/alarm-overlay/alarm-overlay.component';
-import { LucideAngularModule, Calendar, ListTodo, Hourglass, BarChart2, Download, X, Settings, Plus } from 'lucide-angular';
+import { LucideAngularModule, CalendarDays, ListTodo, Timer, BarChart3, X, Settings, Plus } from 'lucide-angular';
 import { ThemeService } from './core/services/theme.service';
+import { TaskService } from './core/services/task.service';
+
+interface InstallPrompt extends Event {
+    prompt(): Promise<void>;
+    userChoice: Promise<unknown>;
+}
 
 @Component({
     selector: 'app-root',
     standalone: true,
-    imports: [
-        CommonModule,
-        RouterOutlet,
-        AlarmOverlayComponent,
-        RouterLink,
-        RouterLinkActive,
-        LucideAngularModule
-    ],
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, AlarmOverlayComponent, LucideAngularModule],
     templateUrl: './app.component.html',
-    styleUrls: ['./app.component.scss']
+    styleUrl: './app.component.scss'
 })
 export class AppComponent {
-    title = 'daily-planner';
+    private readonly router = inject(Router);
+    private deferredPrompt?: InstallPrompt;
+    private lastPath?: string;
 
-    private themeService = inject(ThemeService);
-
-    deferredPrompt: any;
-    showInstallPrompt = signal(false);
-
-    readonly icons = { Calendar, ListTodo, Hourglass, BarChart2, Download, X, Settings, Plus };
+    readonly showInstallPrompt = signal(false);
+    readonly taskStorageError = inject(TaskService).readError;
+    readonly icons = { X, Settings, Plus };
+    readonly navigation = [
+        { path: '/today', label: 'Hoy', icon: ListTodo },
+        { path: '/calendar', label: 'Calendario', icon: CalendarDays },
+        { path: '/focus', label: 'Enfoque', icon: Timer },
+        { path: '/dashboard', label: 'Estadísticas', icon: BarChart3 }
+    ];
 
     constructor() {
-        this.checkInstallStatus();
+        inject(ThemeService);
+        this.router.events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(event => {
+            if (event instanceof NavigationEnd) {
+                const path = event.urlAfterRedirects.split(/[?#]/, 1)[0];
+                if (this.lastPath !== undefined && this.lastPath !== path) {
+                    requestAnimationFrame(() => {
+                        if (this.router.url !== event.urlAfterRedirects || document.querySelector('dialog[open]')) return;
+                        const heading = document.querySelector<HTMLElement>('main h1');
+                        if (heading) {
+                            heading.tabIndex = -1;
+                            heading.focus({ preventScroll: true });
+                            window.scrollTo(0, 0);
+                        }
+                    });
+                }
+                this.lastPath = path;
+            }
+        });
     }
 
     @HostListener('window:beforeinstallprompt', ['$event'])
-    onBeforeInstallPrompt(e: any) {
-        e.preventDefault();
-        this.deferredPrompt = e;
-        this.checkInstallStatus();
-    }
-
-    checkInstallStatus() {
-        const dismissed = localStorage.getItem('dismissed_install_prompt');
-        if (!dismissed && this.deferredPrompt) {
-            this.showInstallPrompt.set(true);
-        }
+    onBeforeInstallPrompt(event: InstallPrompt) {
+        event.preventDefault();
+        this.deferredPrompt = event;
+        this.showInstallPrompt.set(localStorage.getItem('dismissed_install_prompt') !== 'true');
     }
 
     async installPwa() {
+        const prompt = this.deferredPrompt;
+        if (!prompt) return;
         this.showInstallPrompt.set(false);
-        if (!this.deferredPrompt) return;
-
-        this.deferredPrompt.prompt();
-        const { outcome } = await this.deferredPrompt.userChoice;
-        this.deferredPrompt = null;
+        this.deferredPrompt = undefined;
+        await prompt.prompt();
+        await prompt.userChoice;
     }
 
     dismissInstall() {
