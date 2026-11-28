@@ -1,77 +1,64 @@
-<div class="settings-container">
-  <header>
-    <button class="btn-icon" (click)="goBack()">
-      <lucide-icon [name]="icons.ArrowLeft"></lucide-icon>
-    </button>
-    <h1>Ajustes</h1>
+<div class="page settings-page">
+  <header class="page-head">
+    <div><p class="page-label">Preferencias</p><h1>Ajustes</h1></div>
+    <a routerLink="/today" class="btn">Volver a Hoy</a>
   </header>
 
-  <div class="section profile-section">
-    <h2><lucide-icon [name]="icons.User" size="20"></lucide-icon> Perfil</h2>
-    
-    <div class="profile-card">
-      <div class="avatar-upload">
-        <input type="file" id="avatarInput" (change)="onFileSelected($event)" accept="image/*">
-        <label for="avatarInput" class="avatar-circle">
-          @if (avatar()) {
-            <img [src]="avatar()" alt="Avatar">
-          } @else {
-            <span class="initials">{{ getInitials() }}</span>
-          }
-          <div class="edit-overlay"><lucide-icon [name]="icons.Image" size="24"></lucide-icon></div>
-        </label>
-        @if (avatar()) {
-          <button class="btn-delete-avatar" (click)="deleteAvatar()" title="Eliminar foto">
-            <lucide-icon [name]="icons.Trash2" size="16"></lucide-icon>
-          </button>
+  <div class="settings-grid">
+    <section class="panel setting" aria-labelledby="profile-title">
+      <h2 id="profile-title"><lucide-icon [name]="icons.User" size="18" aria-hidden="true"></lucide-icon> Perfil</h2>
+      <div class="profile-fields">
+        <div class="avatar" aria-hidden="true">
+          @if (avatar(); as image) { <img [src]="image" width="56" height="56" alt=""> }
+          @else { <span>{{ (username() || 'Usuario').slice(0, 2).toUpperCase() }}</span> }
+        </div>
+        <div class="field">
+          <label for="username">Nombre de usuario</label>
+          <input #nameInput id="username" type="text" [value]="username()" (input)="updateUsername(nameInput)" autocomplete="nickname">
+        </div>
+      </div>
+      <div class="field">
+        <label for="avatar-input">Foto de perfil</label>
+        <input #avatarInput id="avatar-input" type="file" accept="image/*" (change)="updateAvatar(avatarInput)">
+      </div>
+      @if (avatar()) {
+        <button class="btn remove" (click)="saveAvatar(null)">
+          <lucide-icon [name]="icons.Trash2" size="17" aria-hidden="true"></lucide-icon> Eliminar foto
+        </button>
+      }
+      @if (profileError()) { <p role="alert" class="error">{{ profileError() }}</p> }
+    </section>
+
+    <section class="panel setting" aria-labelledby="notifications-title">
+      <h2 id="notifications-title"><lucide-icon [name]="icons.Bell" size="18" aria-hidden="true"></lucide-icon> Notificaciones</h2>
+      <div class="status" role="status">
+        @switch (permission()) {
+          @case ('granted') { <span class="permission on">Permitidas</span> }
+          @case ('denied') { <span class="permission">Bloqueadas por el navegador</span> }
+          @case ('unsupported') { <span class="permission">No disponibles</span> }
+          @default { <span class="permission">Sin permiso</span> }
         }
       </div>
-      
-      <div class="form-group">
-        <label>Nombre de usuario</label>
-        <input type="text" [ngModel]="username()" (ngModelChange)="updateUsername($event)" placeholder="Tu nombre">
-      </div>
-    </div>
-  </div>
-
-  <div class="section notification-section">
-    <h2><lucide-icon [name]="icons.Bell" size="20"></lucide-icon> Notificaciones</h2>
-    
-    <div class="notification-card">
-      <div class="status">
-        <span>Estado del permiso:</span>
-        <span class="badge" [class.granted]="notificationPermission() === 'granted'" [class.denied]="notificationPermission() === 'denied'">
-          {{ notificationPermission() }}
-        </span>
-      </div>
-      
-      @if (notificationPermission() === 'default') {
-        <button class="btn-primary" (click)="requestNotifications()">Activar Notificaciones</button>
+      <p class="muted">Los avisos se programan mientras la app está abierta. Puedes cambiar el permiso desde los ajustes del navegador.</p>
+      @if (permission() === 'default') {
+        <button class="btn btn-primary" (click)="requestNotifications()">Activar notificaciones</button>
       }
-    </div>
-  </div>
+      @if (permissionError()) { <p class="error" role="alert">{{ permissionError() }}</p> }
+    </section>
 
-  <div class="section themes-section">
-    <h2><lucide-icon [name]="icons.Palette" size="20"></lucide-icon> Temas</h2>
-    
-    <div class="themes-grid">
-      @for (theme of themeService.themes; track theme.id) {
-        <div class="theme-card" 
-             [class.active]="themeService.activeTheme().id === theme.id"
-             (click)="selectTheme(theme.id)">
-          
-          <div class="color-preview" [style.background]="theme.colors.primary">
-            <div class="accent-dot" [style.background]="theme.colors.accent"></div>
-          </div>
-          
-          <div class="theme-info">
-            <span class="theme-name">{{ theme.name }}</span>
-            @if (themeService.activeTheme().id === theme.id) {
-              <lucide-icon [name]="icons.Check" size="16" class="check-icon"></lucide-icon>
-            }
-          </div>
-        </div>
-      }
-    </div>
+    <section class="panel setting themes" aria-labelledby="themes-title">
+      <h2 id="themes-title"><lucide-icon [name]="icons.Palette" size="18" aria-hidden="true"></lucide-icon> Apariencia</h2>
+      <fieldset class="theme-options">
+        <legend class="visually-hidden">Tema de color</legend>
+        @for (theme of themeService.themes; track theme.id) {
+          <label class="theme-option">
+            <input type="radio" name="theme" [value]="theme.id" [checked]="themeService.activeTheme().id === theme.id" (change)="selectTheme(theme.id)">
+            <span class="swatch" [style.background]="theme.primary" aria-hidden="true"></span>
+            <span>{{ theme.name }}</span>
+          </label>
+        }
+      </fieldset>
+      @if (themeError()) { <p class="error" role="alert">{{ themeError() }}</p> }
+    </section>
   </div>
 </div>

@@ -1,27 +1,11 @@
-// src/styles/_variables.scss
-// CSS Custom Properties wrapper for runtime theming
-$bg-color: var(--bg-color, #111318); // New dark-blue-black background
-$surface-color: var(--surface-color, #1e2028); // New dark-blue-grey surface
-$surface-elevated: var(--surface-elevated, #2a2d3a); // New lighter surface for cards
-$primary-color: var(--primary-color, #6d28d9);
-$accent-color: var(--accent-color, #00e5ff);
-$text-primary: var(--text-primary, #ffffff);
-$text-secondary: var(--text-secondary, #b8b8c8); // Increased contrast
-$danger-color: var(--danger-color, #ef4444);
-$success-color: var(--success-color, #10b981);
-
-$border-radius: 16px;
-$font-family: 'Inter', sans-serif;
-
-// Animations
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
+$bg-color: var(--bg-color, #191B1E);
+$surface-color: var(--surface-color, #272A2F);
+$surface-elevated: var(--surface-elevated, #30343A);
+$primary-color: var(--primary-color, #C9EF62);
+$accent-color: var(--accent-color, #C9EF62);
+$text-primary: var(--text-primary, #F1F3EE);
+$text-secondary: var(--text-secondary, #A7ADB5);
+$danger-color: var(--danger-color, #FFAE9F);
+$success-color: $primary-color;
+$border-radius: 14px;
+$font-family: Inter, "Segoe UI", system-ui, sans-serif;

@@ -1,22 +1,15 @@
 {
-    "name": "Daily Planner",
-    "short_name": "Planner",
-    "theme_color": "#0d0d0d",
-    "background_color": "#0d0d0d",
-    "display": "standalone",
-    "scope": "./",
-    "start_url": "./",
-    "orientation": "portrait",
-    "icons": [
-        {
-            "src": "assets/icons/icon-192x192.png",
-            "sizes": "192x192",
-            "type": "image/png"
-        },
-        {
-            "src": "assets/icons/icon-512x512.png",
-            "sizes": "512x512",
-            "type": "image/png"
-        }
-    ]
+  "id": "./",
+  "name": "Reminder Calendar",
+  "short_name": "Reminder",
+  "lang": "es",
+  "theme_color": "#191B1E",
+  "background_color": "#191B1E",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }
