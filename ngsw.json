@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1795892079902,
+  "timestamp": 1795915014376,
   "index": "/ReminderCalendar/index.html",
   "assetGroups": [
     {
@@ -41,6 +41,7 @@
         "ignoreVary": true
       },
       "urls": [
+        "/ReminderCalendar/assets/favicon.svg",
         "/ReminderCalendar/assets/logo.svg"
       ],
       "patterns": []
@@ -48,6 +49,7 @@
   ],
   "dataGroups": [],
   "hashTable": {
+    "/ReminderCalendar/assets/favicon.svg": "cdbbb86a0d6add23a35e2c6c04114c346f207faf",
     "/ReminderCalendar/assets/logo.svg": "7959e70d055d382a8207d691e0ee1952a08d4f61",
     "/ReminderCalendar/chunk-2YEHTEQ4.js": "3b4b9abdda3f1267f0660ed170ecbeff9e54360d",
     "/ReminderCalendar/chunk-3R5EPVTY.js": "ae028604561d3af0549c8afc7a88c9ef138b7b25",
@@ -64,7 +66,7 @@
     "/ReminderCalendar/chunk-UVY6OIJM.js": "e2e9fb18ff85863976586a3765010f3623f2fe5d",
     "/ReminderCalendar/chunk-VOEFV2Y3.js": "c0eedb1ea9ec3f92cfaf4535d377e80bbb2ea707",
     "/ReminderCalendar/chunk-ZJXASYSZ.js": "0c49ccd661f541021319f3cef08236fb6173aed1",
-    "/ReminderCalendar/index.html": "d60bccfca1ace3686291cb50e8d26ddd5ac9e5b5",
+    "/ReminderCalendar/index.html": "532f3b213de7a394cefecdc0a559858eab971733",
     "/ReminderCalendar/main-6VFB6OCU.js": "8d3b8dc1586e93b4b6e0ba1f2d0d61885cbe8033",
     "/ReminderCalendar/polyfills-FFHMD2TL.js": "f49b49a155bc7d192db62a4c15d0a612b460a667",
     "/ReminderCalendar/styles-MMIIA5HL.css": "c90cab3726058f558b1e58ebc355b9f8f58f9285"
